@@ -1,0 +1,14 @@
+/* Owner-only operational reporting. Read-only browser queries; mutations remain in trusted RPC/Edge Functions. */
+(() => {
+ const db=window.supabaseClient, $=s=>document.querySelector(s), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const money=(v,c='USD')=>new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(Number(v||0));
+ async function init(){ if(!db)return; const {data:role,error}=await db.rpc('buddy_my_admin_role'); if(error||role!=='owner'){ $('#opsStatus').textContent='Owner access is required for financial and audit reporting.';return; }
+ const kind=document.body.dataset.adminView;
+ const configs={payments:{title:'Payment transactions',table:'wallet_payment_orders',cols:['created_at','provider','currency','coins','base_cash_amount','fee_cash_amount','cash_amount','status','provider_reference']},withdrawals:{title:'Withdrawal requests',table:'wallet_withdrawal_requests',cols:['created_at','user_id','payout_method','payout_currency','coins','gross_cash_amount','fee_cash_amount','payout_amount','status','provider_reference']},transfers:{title:'Member transfers',table:'wallet_transfers',cols:['created_at','sender_id','recipient_id','coins','fee_coins','note']},fees:{title:'Transaction fees',table:'wallet_transaction_fees',cols:['created_at','user_id','transaction_type','fee_amount','fee_unit','reference_id']},audit:{title:'Administrative audit log',table:'admin_audit_log',cols:['created_at','actor_id','action','target_table','target_id','metadata']}};
+ const cfg=configs[kind]; if(!cfg)return; $('#opsTitle').textContent=cfg.title; await load(cfg);
+ $('#opsRefresh')?.addEventListener('click',()=>load(cfg)); $('#opsSearch')?.addEventListener('input',()=>filter()); }
+ let rows=[]; async function load(cfg){ $('#opsStatus').textContent='Loading records…'; const {data,error}=await db.from(cfg.table).select(cfg.cols.join(',')).order('created_at',{ascending:false}).limit(250); if(error){$('#opsStatus').textContent=`Could not load ${cfg.title.toLowerCase()}: ${error.message}. Confirm the wallet/admin migrations and owner RLS policies are applied.`;return;} rows=data||[]; render(cfg); $('#opsStatus').textContent=`Showing ${rows.length} most recent records (maximum 250).`; }
+ function render(cfg){const body=$('#opsRows'); body.innerHTML=rows.map(r=>`<tr>${cfg.cols.map(c=>`<td>${esc(typeof r[c]==='object'?JSON.stringify(r[c]):r[c]??'—')}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cfg.cols.length}">No records found.</td></tr>`; $('#opsHead').innerHTML=cfg.cols.map(c=>`<th>${esc(c.replaceAll('_',' '))}</th>`).join('');}
+ function filter(){const q=$('#opsSearch').value.toLowerCase(); document.querySelectorAll('#opsRows tr').forEach(tr=>tr.hidden=!tr.textContent.toLowerCase().includes(q));}
+ document.addEventListener('DOMContentLoaded',init);
+})();

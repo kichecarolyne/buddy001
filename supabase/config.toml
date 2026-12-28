@@ -1,0 +1,13 @@
+# Deploy the Safaricom callback without Supabase JWT verification because Safaricom
+# cannot send a Supabase user JWT. The callback URL is separately protected by
+# the long random MPESA_CALLBACK_TOKEN query parameter and payment-order matching.
+[functions.mpesa-callback]
+verify_jwt = false
+
+# These wallet functions validate the user's bearer token inside the handler.
+# Disable gateway JWT verification so browser OPTIONS preflight requests are not rejected.
+[functions.paypal-create-order]
+verify_jwt = false
+
+[functions.paypal-capture-order]
+verify_jwt = false
