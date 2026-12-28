@@ -1,0 +1,7 @@
+Buddy profile action fixes
+
+- Edit Profile is explicitly hidden when viewing another member profile.
+- Unblock confirms a matching user_blocks row was actually deleted; silent no-row/RLS outcomes now show a useful error.
+- Block flow checks follow-cleanup errors and refreshes the profile action state.
+
+No database migration is included. If Unblock reports a DELETE-policy error, verify database/member-blocking.sql has been applied to Supabase.
